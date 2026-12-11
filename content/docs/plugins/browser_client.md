@@ -252,6 +252,28 @@ browserClient({
 })
 ```
 
+A custom launcher can also return a browser connected to an existing Chromium instance using [`connectOverCDP`](https://playwright.dev/docs/api/class-browsertype#browser-type-connect-over-cdp). An externally managed Chromium instance can be local or hosted. For a hosted endpoint setup example, see the [Cloudbrowser virtual browser guide](https://cloudbrowser.tv/virtual-browser). The test worker needs Playwright, but does not need its own browser binary for this connection. Keep that endpoint private, especially when it includes an access credential.
+
+```ts
+import { chromium } from 'playwright'
+
+browserClient({
+  runInSuites: ['browser'],
+  async launcher() {
+    const endpoint = process.env.TEST_CDP_URL
+    if (!endpoint) {
+      throw new Error('TEST_CDP_URL is required')
+    }
+
+    return chromium.connectOverCDP(endpoint)
+  }
+})
+```
+
+This connects to an existing Chromium browser instead of launching one, so the browser engine and launch-time settings are controlled by the external browser. The plugin still uses `browser.newContext()` for every test and closes the test context afterwards. In particular, it does not adopt the existing default context or its saved login state.
+
+At the end of the suite, the plugin calls `browser.close()`. For a CDP-connected browser, this disconnects Playwright and cleans up its contexts; the external browser's lifecycle remains the owner's responsibility. Confirm your provider's lifecycle behavior and explicitly stop or release the test browser when you're finished.
+
 </dd>
 
 <dt>
